@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex,nofollow" />
+<title>고수하우스 ERP</title>
+<link rel="icon" type="image/svg+xml" href="./favicon.svg?v=1" />
+<link rel="icon" type="image/png" sizes="64x64" href="./favicon.png?v=1" />
+<link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=1" />
+<meta name="theme-color" content="#2563EB" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+<style>
+#vault-login { min-height: 100vh; display: grid; place-items: center; padding: 24px 16px; background: #F2F4F7; font-family: "Pretendard Variable", Pretendard, -apple-system, sans-serif; color: #0F172A; box-sizing: border-box; }
+#vault-login * { box-sizing: border-box; }
+#vault-login .vl-card { width: 100%; max-width: 360px; background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 14px; padding: 28px 22px 22px; }
+#vault-login .vl-brand { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+#vault-login .vl-mark { font-size: 26px; font-weight: 900; color: #2563EB; font-style: italic; letter-spacing: -0.07em; }
+#vault-login h1 { font-size: 19px; font-weight: 800; margin: 0; }
+#vault-login p.vl-sub { font-size: 13px; color: #64748B; margin: 0 0 18px; }
+#vault-login label { display: block; font-size: 12.5px; font-weight: 700; color: #334155; margin: 12px 0 5px; }
+#vault-login input[type="text"], #vault-login input[type="password"] { width: 100%; font: inherit; font-size: 16px; padding: 11px 12px; border: 1px solid #CBD5E1; border-radius: 9px; background: #FFFFFF; color: #0F172A; }
+#vault-login input:focus { outline: 2px solid #2563EB; outline-offset: 1px; border-color: #2563EB; }
+#vault-login .vl-keep { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: #334155; margin: 14px 0 4px; }
+#vault-login .vl-keep input { width: 18px; height: 18px; }
+#vault-login button { width: 100%; margin-top: 14px; font: inherit; font-size: 15px; font-weight: 800; color: #FFFFFF; background: #2563EB; border: 0; border-radius: 9px; padding: 12px; cursor: pointer; }
+#vault-login button:disabled { opacity: .6; cursor: wait; }
+#vault-login .vl-err { min-height: 18px; font-size: 13px; color: #B91C1C; font-weight: 700; margin-top: 10px; }
+</style>
+</head>
+<body>
+<div id="vault-login">
+  <form class="vl-card" id="vl-form" autocomplete="on">
+    <div class="vl-brand"><span class="vl-mark">gh</span><h1>고수하우스 ERP</h1></div>
+    <p class="vl-sub">대표이사 전용 · 로그인 후 전체 업무가 열립니다</p>
+    <label for="vl-id">아이디</label>
+    <input type="text" id="vl-id" name="username" autocomplete="username" autocapitalize="off" spellcheck="false" required />
+    <label for="vl-pw">비밀번호</label>
+    <input type="password" id="vl-pw" name="password" autocomplete="current-password" required />
+    <label class="vl-keep"><input type="checkbox" id="vl-keep" checked /> 이 기기에서 로그인 유지</label>
+    <button type="submit" id="vl-btn">로그인</button>
+    <div class="vl-err" id="vl-err" role="alert"></div>
+  </form>
+</div>
+<script>
+(function () {
+  var SS = "gh_vault_key", LS = "gh_vault_key_keep", BUILD = "mxcmrmeb";
+  function ub64(s) { var b = atob(s), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+  function b64(u) { var s = ""; for (var i = 0; i < u.length; i++) s += String.fromCharCode(u[i]); return btoa(s); }
+  function getKey() { try { return sessionStorage.getItem(SS) || localStorage.getItem(LS) || ""; } catch (e) { return ""; } }
+  function clearKey() { try { sessionStorage.removeItem(SS); localStorage.removeItem(LS); } catch (e) {} }
+  async function derive(id, pw, v) {
+    var base = await crypto.subtle.importKey("raw", new TextEncoder().encode(id.trim().toLowerCase() + "\n" + pw), "PBKDF2", false, ["deriveBits"]);
+    var bits = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: new TextEncoder().encode(v.salt), iterations: v.iter }, base, 256);
+    return new Uint8Array(bits);
+  }
+  async function loadVault() {
+    var r = await fetch("vault.json?b=" + BUILD, { cache: "no-store" });
+    if (!r.ok) throw new Error("vault");
+    return r.json();
+  }
+  async function decrypt(v, raw) {
+    var key = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["decrypt"]);
+    var plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: ub64(v.iv) }, key, ub64(v.ct));
+    var txt = await new Response(new Blob([plain]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
+    return JSON.parse(txt);
+  }
+  function mount(B) {
+    window.GOSU_VAULT = { lock: function () { clearKey(); location.reload(); } };
+    document.title = "고수하우스 ERP";
+    document.body.innerHTML = B.erp.body;
+    B.erp.css.forEach(function (c) { var s = document.createElement("style"); s.textContent = c; document.head.appendChild(s); });
+    B.erp.js.forEach(function (f) {
+      var s = document.createElement("script");
+      s.textContent = f.t + "\n//# sourceURL=" + f.p;
+      document.body.appendChild(s);
+    });
+  }
+  async function tryOpen(rawB64) {
+    var v = await loadVault();
+    var B = await decrypt(v, ub64(rawB64));
+    mount(B);
+  }
+  var form = document.getElementById("vl-form"), err = document.getElementById("vl-err"), btn = document.getElementById("vl-btn");
+  form.addEventListener("submit", async function (e) {
+    e.preventDefault();
+    err.textContent = ""; btn.disabled = true; btn.textContent = "확인 중…";
+    try {
+      var v = await loadVault();
+      var raw = await derive(document.getElementById("vl-id").value, document.getElementById("vl-pw").value, v);
+      var B = await decrypt(v, raw);
+      var k = b64(raw);
+      try { sessionStorage.setItem(SS, k); if (document.getElementById("vl-keep").checked) localStorage.setItem(LS, k); } catch (e2) {}
+      mount(B);
+    } catch (ex) {
+      btn.disabled = false; btn.textContent = "로그인";
+      err.textContent = ex && ex.message === "vault" ? "잠금 파일을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요." : "아이디 또는 비밀번호가 맞지 않습니다.";
+    }
+  });
+  var saved = getKey();
+  if (saved) {
+    btn.disabled = true; btn.textContent = "자동 로그인 중…";
+    tryOpen(saved).catch(function () { clearKey(); btn.disabled = false; btn.textContent = "로그인"; });
+  } else {
+    document.getElementById("vl-id").focus();
+  }
+})();
+</script>
+</body>
+</html>
