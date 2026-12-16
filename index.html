@@ -2,6 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8" />
+<script>/* 짧은 주소(/erp)로 들어오면 끝에 / 를 붙여 상대 경로 자료가 제대로 열리게 함 */(function(l){var p=l.pathname;if(!/\/$/.test(p)&&!/\.[a-z0-9]+$/i.test(p)){l.replace(p+"/"+l.search+l.hash);}})(location);</script>
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="robots" content="noindex,nofollow" />
 <title>고수하우스 ERP</title>
@@ -44,7 +45,7 @@
 </div>
 <script>
 (function () {
-  var SS = "gh_vault_key", LS = "gh_vault_key_keep", BUILD = "mxcmrmeb";
+  var SS = "gh_vault_key", LS = "gh_vault_key_keep", BUILD = "mxpvt8xq";
   function ub64(s) { var b = atob(s), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
   function b64(u) { var s = ""; for (var i = 0; i < u.length; i++) s += String.fromCharCode(u[i]); return btoa(s); }
   function getKey() { try { return sessionStorage.getItem(SS) || localStorage.getItem(LS) || ""; } catch (e) { return ""; } }

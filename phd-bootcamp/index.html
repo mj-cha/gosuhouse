@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>5일 집중 트래커 · 고수하우스 금고</title>
+</head>
+<body>
+<div id="vault-msg" style="font-family:sans-serif;padding:44px 20px;text-align:center;color:#334155">5일 집중 트래커 암호화 금고를 여는 중…</div>
+<script>
+(function () {
+  var SS = "gh_vault_key", LS = "gh_vault_key_keep", BUILD = "mxpvt8xq";
+  function ub64(s) { var b = atob(s), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+  var raw = "";
+  try { raw = sessionStorage.getItem(SS) || localStorage.getItem(LS) || ""; } catch (e) {}
+  var msg = document.getElementById("vault-msg");
+  if (!raw) { msg.innerHTML = '로그인이 필요합니다. <a href="../index.html">고수하우스 ERP에서 로그인</a>한 뒤 다시 열어 주세요.'; return; }
+  fetch("../phd-vault.json?b=" + BUILD, { cache: "no-store" }).then(function (r) {
+    if (!r.ok) throw new Error("fetch");
+    return r.json();
+  }).then(async function (v) {
+    var key = await crypto.subtle.importKey("raw", ub64(raw), "AES-GCM", false, ["decrypt"]);
+    var plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: ub64(v.iv) }, key, ub64(v.ct));
+    var B = JSON.parse(await new Response(new Blob([plain]).stream().pipeThrough(new DecompressionStream("gzip"))).text());
+    document.open();
+    document.write(B.bootcampHtml);
+    document.close();
+  }).catch(function () {
+    msg.innerHTML = '로그인 정보가 바뀌었거나 금고 파일이 없습니다. <a href="../index.html">고수하우스 ERP에서 다시 로그인</a>해 주세요.';
+  });
+})();
+</script>
+</body>
+</html>
